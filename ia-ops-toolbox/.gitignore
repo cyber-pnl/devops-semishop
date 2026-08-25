@@ -1,0 +1,26 @@
+# Jour 1 - TP 1.1 | enonce : cours/jour1/06-tp11-initialiser-depot-ia-ops-toolbox.md
+# --- Secrets et environnement ---
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets/
+kubeconfig
+*-kubeconfig
+
+# --- Etats Terraform locaux ---
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform/
+crash.log
+
+# --- Artefacts et caches ---
+__pycache__/
+*.pyc
+node_modules/
+dist/
+build/
+*.log
+.DS_Store

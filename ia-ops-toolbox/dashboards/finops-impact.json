@@ -1,0 +1,22 @@
+{
+  "title": "FinOps + Impact - fil-rouge",
+  "rows": [
+    {
+      "title": "Couts",
+      "panels": [
+        { "title": "Cout cloud par app (EUR/mois)", "unit": "currencyEUR" },
+        { "title": "Cout cloud par env (EUR/mois)", "unit": "currencyEUR" },
+        { "title": "Cout d'inactivite cluster (EUR)", "unit": "currencyEUR" },
+        { "title": "Tokens IA par cas d'usage (par jour)", "unit": "short" },
+        { "title": "Cout IA par cas d'usage (EUR/mois)", "unit": "currencyEUR" }
+      ]
+    },
+    {
+      "title": "Impact",
+      "panels": [
+        { "title": "MTTR avant/apres chaine IA (min)", "unit": "m" },
+        { "title": "Taux d'alertes bruitees (%)", "unit": "percent" }
+      ]
+    }
+  ]
+}

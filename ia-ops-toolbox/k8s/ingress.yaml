@@ -1,0 +1,21 @@
+# Jour 5 - TP 5.1 | enonce : cours/jour5/04-tp51-conteneuriser-manifests.md | corrige source : cours/jour5/corriges/corrige-04-tp51-conteneuriser-manifests.md
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: inventory
+  namespace: fil-rouge
+  labels:
+    app: inventory
+spec:
+  rules:
+    - host: inventory.semishop.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory
+                port:
+                  number: 80

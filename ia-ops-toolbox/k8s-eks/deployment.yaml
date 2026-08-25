@@ -1,0 +1,66 @@
+# Jour 5 - TP 5.1 (variante EKS PoC) | enonce : cours/jour5/04-tp51-conteneuriser-manifests.md
+# Copie reduite de k8s/deployment.yaml pour le cluster EKS partage (3 noeuds 2-4 Go).
+# 🟣 a verifier sur le cluster fourni - remplacer <ACCOUNT_ID>/<REGION>/<prenom> (cf. ressources/acces-eks-poc.md)
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: fil-rouge-<prenom>
+  labels:
+    app: inventory
+    app.kubernetes.io/name: inventory
+    app.kubernetes.io/part-of: semishop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inventory
+  template:
+    metadata:
+      labels:
+        app: inventory
+    spec:
+      securityContext:
+        runAsNonRoot: true            # refuse de demarrer en root (defense en profondeur)
+      containers:
+        - name: api
+          image: <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/semishop:<prenom>-1.0.0   # ECR partage, tag prefixe
+          ports:
+            - containerPort: 8085
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"          # cluster PoC : on menage les 3 noeuds
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            failureThreshold: 30
+            periodSeconds: 5
+          # READINESS : gate le trafic. En echec -> pod NotReady, absent
+          # des EndpointSlices du service. PAS de redemarrage.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            periodSeconds: 10
+            failureThreshold: 3
+          # LIVENESS : redemarre un conteneur fige. En echec ->
+          # le kubelet tue et redemarre le conteneur (restartPolicy).
+          # Tolerante (pas de redemarrage sur une lenteur passagere).
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            periodSeconds: 20
+            failureThreshold: 3
+
+          envFrom:
+            - configMapRef:
+                name: inventory-config
+            - secretRef:
+                name: inventory-secrets    # reference seulement

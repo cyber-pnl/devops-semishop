@@ -1,0 +1,68 @@
+# Jour 2 - TP 2.1 (premier manifeste durci) puis Jour 5 - TP 5.1 (etat final : envFrom, 3 probes dont startupProbe ajoutee au TP 7.1)
+# enonce : cours/jour5/04-tp51-conteneuriser-manifests.md | corrige source : cours/jour5/corriges/corrige-04-tp51-conteneuriser-manifests.md
+# Etat J2 (secretKeyRef, image semishop/inventory:1.0.0, sans startupProbe) : voir cours/jour2/corriges/corrige-03-tp01-generer-durcir-iac-k8s.md
+# ATTENTION (verifie live 2026-08-25) : ce manifest exige l'image DURCIE du corrige J5 (USER 10001) -
+# l'image stock du lab tourne root et runAsNonRoot la refuse (CreateContainerConfigError).
+# Sur kind : charger l'image sous son nom EXACT (kind load docker-image registry.example.com/semishop/inventory:1.0.0).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: fil-rouge
+  labels:
+    app: inventory
+    app.kubernetes.io/name: inventory
+    app.kubernetes.io/part-of: semishop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inventory
+  template:
+    metadata:
+      labels:
+        app: inventory
+    spec:
+      securityContext:
+        runAsNonRoot: true            # refuse de demarrer en root (defense en profondeur)
+      containers:
+        - name: api
+          image: registry.example.com/semishop/inventory:1.0.0   # tag VERSIONNE
+          ports:
+            - containerPort: 8085
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"         # mebioctets : jamais "128m"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            failureThreshold: 30
+            periodSeconds: 5
+          # READINESS : gate le trafic. En echec -> pod NotReady, absent
+          # des EndpointSlices du service. PAS de redemarrage.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            periodSeconds: 10
+            failureThreshold: 3
+          # LIVENESS : redemarre un conteneur fige. En echec ->
+          # le kubelet tue et redemarre le conteneur (restartPolicy).
+          # Tolerante (pas de redemarrage sur une lenteur passagere).
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8085
+            periodSeconds: 20
+            failureThreshold: 3
+
+          envFrom:
+            - configMapRef:
+                name: inventory-config
+            - secretRef:
+                name: inventory-secrets    # reference seulement

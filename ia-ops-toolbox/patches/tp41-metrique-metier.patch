@@ -1,0 +1,34 @@
+# Jour 4 - TP 4.1 | enonce : cours/jour4/03-tp01-instrumenter-metriques.md
+# Diff de reference (git diff depuis le clone du lab) : compteur metier OTel sur inventory.
+# Teste live le 2026-08-15 : semishop_stock_reservations_total{resultat="acceptee"} 20 / "refusee" 1.
+diff --git a/services/inventory/app/metrics.py b/services/inventory/app/metrics.py
+new file mode 100644
+--- /dev/null
++++ b/services/inventory/app/metrics.py
+@@ -0,0 +1,13 @@
++# services/inventory/app/metrics.py (nouveau fichier dans le clone du participant)
++# Compteur metier : reservations de stock, ventilees par resultat.
++# L'API OTel suffit : le SDK est configure par opentelemetry-instrument (Dockerfile),
++# l'export part vers le collector via OTLP comme les metriques auto-instrumentees.
++from opentelemetry import metrics
++
++meter = metrics.get_meter("semishop.inventory.metier")
++
++stock_reservations = meter.create_counter(
++    "semishop_stock_reservations",
++    unit="1",
++    description="Reservations de stock, par resultat (acceptee/refusee)",
++)
+diff --git a/services/inventory/app/routers/stocks.py b/services/inventory/app/routers/stocks.py
+--- a/services/inventory/app/routers/stocks.py
++++ b/services/inventory/app/routers/stocks.py
+@@ (extrait - voir corrige pour le fichier complet)
++from app.metrics import stock_reservations
+@@ def reserver(...)
+     if corps.quantite > stock.disponible:
++        stock_reservations.add(1, {"resultat": "refusee"})
+         raise ConflictError(
+@@
+     db.refresh(stock)
++    stock_reservations.add(1, {"resultat": "acceptee"})
+     return _to_out(stock)

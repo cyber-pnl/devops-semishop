@@ -1,0 +1,17 @@
+# Jour 5 - TP 5.1 | enonce : cours/jour5/04-tp51-conteneuriser-manifests.md | corrige source : cours/jour5/corriges/corrige-04-tp51-conteneuriser-manifests.md
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inventory-config
+  namespace: fil-rouge
+  labels:
+    app: inventory
+data:
+  LOG_LEVEL: "INFO"                  # variable reellement lue (app/config.py)
+  OTEL_SERVICE_NAME: "inventory"
+  # Pas de collector OTLP dans le namespace a ce stade : exporters coupes
+  # (valeur standard "none" de la spec OpenTelemetry). Reactives a J7.
+  OTEL_TRACES_EXPORTER: "none"
+  OTEL_METRICS_EXPORTER: "none"
+  OTEL_LOGS_EXPORTER: "none"

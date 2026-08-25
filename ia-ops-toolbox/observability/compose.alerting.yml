@@ -1,0 +1,8 @@
+# Jour 7 - TP 7.2 | enonce : cours/jour7/05-tp72-alerte-anomalie-diagnostic.md | corrige source : cours/jour7/corriges/corrige-05-tp72-alerte-anomalie-diagnostic.md
+# Progression : chemins relatifs resolus depuis le PREMIER -f (le projet compose), pas ce fichier
+
+services:
+  prometheus:
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules:/etc/prometheus/rules:ro

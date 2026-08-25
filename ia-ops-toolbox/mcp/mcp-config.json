@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "k8s-readonly": {
+      "command": "kubernetes-mcp-server",
+      "args": ["--read-only", "--namespace", "fil-rouge"],
+      "env": { "KUBECONFIG": "./sandbox-kubeconfig" }
+    }
+  }
+}

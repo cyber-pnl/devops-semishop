@@ -1,0 +1,84 @@
+# Jour 6 - TP 6.1 | enonce : cours/jour6/03-tp01-construire-pipeline.md | corrige source : cours/jour6/corriges/corrige-03-tp01-construire-pipeline.md
+
+# .gitlab-ci.yml (racine du depot du service inventory)
+# Pipeline fil rouge : test -> static -> build -> scan -> publish -> bump GitOps.
+# Gates bloquants : test, gitleaks, trivy. needs => DAG.
+
+stages: [test, static, build, scan, publish, deploy]
+
+variables:
+  # Image taggee au SHA court du commit (tracable, immuable).
+  IMAGE_TAG: "$CI_REGISTRY_IMAGE/inventory:$CI_COMMIT_SHORT_SHA"
+
+# --- GATE : tests du service (unitaires + API + contrat) ---
+test:
+  stage: test
+  image: python:3.12-slim   # meme base que le Dockerfile du service
+  script:
+    # requirements-dev.txt inclut requirements.txt et fournit pytest-cov
+    # (la config pytest du service active --cov), schemathesis, testcontainers.
+    - pip install --no-cache-dir -r requirements-dev.txt
+    # Runner sans demon Docker : on ecarte les tests 'integration'
+    # (testcontainers demarre un Postgres ephemere -> exige Docker).
+    - pytest -m "not integration"
+  # Pas d'allow_failure : un test rouge bloque toute la suite.
+
+# --- GATE : scan de secrets (lit le code, pas besoin de l'image) ---
+gitleaks:
+  stage: static
+  image:
+    name: zricethezav/gitleaks:v8.30.1
+    entrypoint: [""]
+  script:
+    # 'gitleaks git' scanne l'historique ; exit 1 par defaut si secret trouve.
+    - gitleaks git --no-banner --redact
+  # Gate bloquant. Tourne en parallele de 'test' (stage different mais sans needs croises).
+
+# --- BUILD : ne demarre que si test ET gitleaks sont verts ---
+build:
+  stage: build
+  needs: [test, gitleaks]
+  image: docker:29
+  services: [docker:29-dind]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$IMAGE_TAG" .
+    - docker push "$IMAGE_TAG"   # push intermediaire pour que 'trivy' scanne l'image publiee
+  # Variables CI_REGISTRY_USER / CI_REGISTRY_PASSWORD = variables protegees du projet.
+
+# --- GATE : scan de vulnerabilites de l'image construite ---
+trivy:
+  stage: scan
+  needs: [build]
+  image:
+    name: aquasec/trivy:0.74.0
+    entrypoint: [""]
+  script:
+    # Bloquant sur HIGH/CRITICAL : --exit-code 1 force l'echec si CVE trouvee.
+    # --ignore-unfixed : exception tracee dans docs/decisions.md (TP 6.1) - on ne bloque
+    # pas sur des CVE sans correctif disponible. A garder APRES --exit-code 1.
+    - trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed "$IMAGE_TAG"
+
+# --- PUBLISH : promotion de l'image (re-tag stable) apres scan vert ---
+publish:
+  stage: publish
+  needs: [trivy]
+  image: docker:29
+  services: [docker:29-dind]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker pull "$IMAGE_TAG"
+    # L'image au SHA est deja poussee ; ce job confirme la publication apres le gate scan.
+    - echo "Image publiee et scannee : $IMAGE_TAG"
+
+# --- DEPLOY : bump du tag dans ia-ops-toolbox/k8s (declenche Argo CD) ---
+bump-gitops:
+  stage: deploy
+  needs: [publish]
+  image: alpine:3.22
+  before_script:
+    - apk add --no-cache bash git
+  script:
+    - bash ci/update-image-tag.sh "$CI_COMMIT_SHORT_SHA"
+  # Variables GITOPS_REPO / GITOPS_TOKEN (jeton de push sur ia-ops-toolbox,
+  # perimetre minimal) definies en variables protegees du projet.

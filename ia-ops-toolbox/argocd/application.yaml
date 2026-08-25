@@ -1,0 +1,22 @@
+# Jour 5 - TP 5.2 | enonce : cours/jour5/05-tp52-deployer-argocd.md | corrige source : cours/jour5/corriges/corrige-05-tp52-deployer-argocd.md
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: inventory
+  namespace: argocd                  # Argo CD vit dans le namespace argocd
+spec:
+  project: default
+  source:
+    repoURL: https://git.example.com/equipe/ia-ops-toolbox.git
+    targetRevision: main
+    path: k8s                        # dossier des manifests du TP 5.1
+  destination:
+    server: https://kubernetes.default.svc   # cluster local (in-cluster)
+    namespace: fil-rouge
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

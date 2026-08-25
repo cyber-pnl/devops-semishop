@@ -1,0 +1,31 @@
+# Jour 5 - TP 5.3 | enonce : cours/jour5/07-tp53-mcp-perimetre-maitrise.md | corrige source : cours/jour5/corriges/corrige-07-tp53-mcp-perimetre-maitrise.md
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-readonly
+  namespace: fil-rouge
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: fil-rouge
+  name: readonly-fil-rouge
+rules:
+  - apiGroups: ["", "apps"]
+    resources: ["pods", "pods/log", "deployments", "replicasets", "services", "events", "configmaps"]
+    verbs: ["get", "list", "watch"]      # LECTURE seule, aucun verbe mutant
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: fil-rouge
+  name: mcp-readonly-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: readonly-fil-rouge
+subjects:
+  - kind: ServiceAccount
+    name: mcp-readonly
+    namespace: fil-rouge

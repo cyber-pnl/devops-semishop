@@ -1,0 +1,27 @@
+{
+  "title": "Inventory - Metier",
+  "panels": [
+    {
+      "title": "Reservations par resultat (req/s)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "sum by (resultat) (rate(semishop_stock_reservations_total[5m]))" }
+      ]
+    },
+    {
+      "title": "Taux d'erreur 5xx inventory",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "sum(rate(http_server_request_duration_seconds_count{service_name=\"inventory\",http_response_status_code=~\"5..\"}[5m])) / sum(rate(http_server_request_duration_seconds_count{service_name=\"inventory\"}[5m]))" }
+      ]
+    },
+    {
+      "title": "Latence p95 inventory (s)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"inventory\"}[5m])))" }
+      ]
+    }
+  ],
+  "schemaVersion": 39
+}

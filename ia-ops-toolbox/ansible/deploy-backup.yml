@@ -1,0 +1,15 @@
+# Jour 2 - TP 2.2 (variante Ansible) | enonce : cours/jour2/05-tp02-refactor-script-legacy.md
+# Deploiement declaratif du script de sauvegarde sur les 4 cibles.
+# Verifie en statique (modules copy, docs.ansible.com) ; idempotence attendue : changed=0 au 2e passage.
+---
+- name: Deployer backup-db.sh sur le parc semicloud
+  hosts: semicloud
+  become: true
+  tasks:
+    - name: Copier le script de sauvegarde
+      ansible.builtin.copy:
+        src: backup-db.sh
+        dest: /usr/local/bin/backup-db.sh
+        owner: root
+        group: root
+        mode: "0755"
